@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-cinematic-black: #050505;
+  --color-cinematic-surface: #0d0d0d;
+  --color-cinematic-card: #141414;
+  --color-cinematic-border: rgba(255, 255, 255, 0.08);
+  --color-cinematic-red: #e50914;
+}
+
+/* Custom scrollbars and streaming aesthetics */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #262626;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #e50914;
+}
+
+@keyframes cinematic-pulse {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.5; }
+}
+
+.animate-cinematic-pulse {
+  animation: cinematic-pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
