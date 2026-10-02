@@ -164,7 +164,7 @@ export const ReelsSection: React.FC<ReelsSectionProps> = ({ onSelectProject, onO
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-serif font-bold text-white tracking-tight">
-              7 Reels. 7 Stories.
+              5 Reels. 5 Stories.
             </h2>
             <p className="text-xs sm:text-base text-zinc-400 mt-1.5 sm:mt-2 max-w-xl font-sans">
               A curated collection of short-form edits, cinematic stories and social content engineered for high retention and visual impact.

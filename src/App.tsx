@@ -11,8 +11,8 @@ import { FeaturedSection } from './components/FeaturedSection';
 import { ReelsSection } from './components/ReelsSection';
 import { AboutSection } from './components/AboutSection';
 import { ToolkitSection } from './components/ToolkitSection';
-import { SingleShotGradedSection } from './components/SingleShotGradedSection';
-import { CapturedStillsSection } from './components/CapturedStillsSection';
+// import { SingleShotGradedSection } from './components/SingleShotGradedSection';
+// import { CapturedStillsSection } from './components/CapturedStillsSection';
 import { InstagramSection } from './components/InstagramSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
@@ -120,20 +120,20 @@ export default function App() {
           <ToolkitSection />
 
           {/* 6. Single-Shot Color Graded Takes (Uncut Cinematography) */}
-          <SingleShotGradedSection
+          {/* <SingleShotGradedSection
             onOpenReelsUI={(shotId) => {
               setReelsModalInitialId(shotId);
               setReelsModalOpen(true);
             }}
-          />
+          /> */}
 
           {/* 7. Captured Stills (Cinematography Archive & High-Res Frames) */}
-          <CapturedStillsSection
+          {/* <CapturedStillsSection
             onOpenGalleryUI={(stillId) => {
               setStillsGalleryInitialId(stillId);
               setStillsGalleryOpen(true);
             }}
-          />
+          /> */}
 
           {/* 8. Instagram Reels & Social Highlights */}
           <InstagramSection

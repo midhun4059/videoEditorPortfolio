@@ -80,11 +80,9 @@ export const ContactSection: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] font-mono text-[#25D366] uppercase tracking-wider block font-semibold">
-                      Instant WhatsApp Chat
+                      Get in Touch Instantly
                     </span>
-                    <span className="text-xs sm:text-sm font-mono text-white font-medium block">
-                      +91 7902840609
-                    </span>
+                  
                   </div>
                 </div>
 
@@ -254,7 +252,7 @@ export const ContactSection: React.FC = () => {
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#25D366] hover:bg-[#20ba59] text-black font-semibold text-xs tracking-wider uppercase transition-colors shadow-md active:scale-95"
                 >
                   <MessageCircle size={15} className="fill-black" />
-                  <span>Send Details via WhatsApp (+91 7902840609)</span>
+                  <span>Send Details via WhatsApp</span>
                 </a>
               </div>
             </form>

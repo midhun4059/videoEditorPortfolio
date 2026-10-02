@@ -14,11 +14,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeSection, onNavigate }) =
     { id: 'reels', label: 'Reels', icon: Sparkles },
     { id: 'about', label: 'About', icon: User },
     { id: 'tools', label: 'Toolkit', icon: Wrench },
-    { id: 'single-shots', label: 'Single-Shots', icon: Sliders },
-    { id: 'captured-stills', label: 'Captured Stills', icon: Camera },
     { id: 'contact', label: 'Contact', icon: Mail },
   ];
-
+  
+  // { id: 'single-shots', label: 'Single-Shots', icon: Sliders },
+  // { id: 'captured-stills', label: 'Captured Stills', icon: Camera },
   return (
     <aside
       className="hidden md:flex flex-col justify-between fixed left-0 top-0 bottom-0 w-20 lg:w-64 bg-[#050505]/95 border-r border-white/5 z-40 backdrop-blur-md transition-all duration-300 select-none"

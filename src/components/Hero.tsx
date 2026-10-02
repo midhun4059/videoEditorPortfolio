@@ -3,6 +3,8 @@ import {
   Volume2,
   VolumeX,
   ChevronRight,
+  Play,
+  Pause,
 } from 'lucide-react';
 import { LANDSCAPE_PROJECTS, Project } from '../data/projects';
 
@@ -15,14 +17,17 @@ export const Hero: React.FC<HeroProps> = ({
   onWatchShowreel,
   onExploreWork,
 }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
+const [activeIndex, setActiveIndex] = useState(0);
+const [isMuted, setIsMuted] = useState(false);
+const [isHovered, setIsHovered] = useState(false);
+const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+const [progress, setProgress] = useState(0);
+const [showThumbnail, setShowThumbnail] = useState(true);
+const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+const timerRef = useRef<number | null>(null);
+const hoverTimerRef = useRef<number | null>(null);
 
- const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  const timerRef = useRef<number | null>(null);
+const isHoveredRef = useRef(false);
 
   const activeProject = LANDSCAPE_PROJECTS[activeIndex];
 
@@ -70,10 +75,28 @@ export const Hero: React.FC<HeroProps> = ({
    * VIDEO SYNCHRONIZATION
    * ---------------------------------------------------------
    */
+/*
+ * ---------------------------------------------------------
+ * VIDEO SYNCHRONIZATION
+ * ---------------------------------------------------------
+ * Video NEVER starts immediately when banner changes.
+ * It waits for the 2-second hover timer.
+ */
+/*
+ * ---------------------------------------------------------
+ * VIDEO SYNCHRONIZATION
+ * ---------------------------------------------------------
+ * Every banner starts with its thumbnail visible.
+ * Video only plays after the 2-second hover delay.
+ */
 useEffect(() => {
-  const currentVideo = videoRefs.current[activeIndex];
+  // Cancel any existing hover timer
+  if (hoverTimerRef.current) {
+    window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = null;
+  }
 
-  // Pause every video except the active one
+  // Pause and reset all inactive videos
   videoRefs.current.forEach((video, index) => {
     if (video && index !== activeIndex) {
       video.pause();
@@ -81,80 +104,182 @@ useEffect(() => {
     }
   });
 
-  if (!currentVideo) return;
-
-  currentVideo.muted = isMuted;
-
-  if (isHovered) {
-    currentVideo
-      .play()
-      .then(() => {
-        setIsVideoPlaying(true);
-      })
-      .catch(() => {
-        setIsVideoPlaying(false);
-      });
-  } else {
-    currentVideo.pause();
-    setIsVideoPlaying(false);
-  }
-}, [activeIndex, isHovered, isMuted]);
-
-  /*
-   * ---------------------------------------------------------
-   * MOUSE ENTER
-   * ---------------------------------------------------------
-   */
-const handleMouseEnter = () => {
-  setIsHovered(true);
-
   const currentVideo = videoRefs.current[activeIndex];
 
+  // New banner starts with thumbnail
+  setIsVideoPlaying(false);
+  setShowThumbnail(true);
+
   if (!currentVideo) return;
 
+  // Reset active video
+  currentVideo.pause();
+  currentVideo.currentTime = 0;
   currentVideo.muted = isMuted;
 
-  currentVideo
-    .play()
-    .then(() => {
-      setIsVideoPlaying(true);
-    })
-    .catch(() => {
-      setIsVideoPlaying(false);
-    });
-};
+  // Cleanup when banner changes
+  return () => {
+    if (hoverTimerRef.current) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  };
+}, [activeIndex]);
 
+/*
+ * ---------------------------------------------------------
+ * MOUSE ENTER
+ * ---------------------------------------------------------
+ * Thumbnail stays visible for 2 seconds.
+ * Then video starts and thumbnail fades away.
+ */
+const handleMouseEnter = () => {
+  setIsHovered(true);
+  isHoveredRef.current = true;
+
+  setShowThumbnail(true);
+
+  if (hoverTimerRef.current) {
+    window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = null;
+  }
+
+  hoverTimerRef.current = window.setTimeout(() => {
+    const currentVideo = videoRefs.current[activeIndex];
+
+    if (!currentVideo || !isHoveredRef.current) return;
+
+    const playVideo = () => {
+      if (!isHoveredRef.current) return;
+
+      currentVideo.muted = false;
+
+      currentVideo
+        .play()
+        .then(() => {
+          setIsVideoPlaying(true);
+
+          requestAnimationFrame(() => {
+            setShowThumbnail(false);
+          });
+        })
+        .catch((error) => {
+          console.error('Video playback failed:', error);
+
+          setIsVideoPlaying(false);
+          setShowThumbnail(true);
+        });
+    };
+
+    if (currentVideo.readyState >= 3) {
+      playVideo();
+    } else {
+      currentVideo.addEventListener(
+        'canplay',
+        playVideo,
+        { once: true }
+      );
+    }
+  }, 1000);
+};
   /*
    * ---------------------------------------------------------
    * MOUSE LEAVE
    * ---------------------------------------------------------
    */
+/*
+ * ---------------------------------------------------------
+ * MOUSE LEAVE
+ * ---------------------------------------------------------
+ */
+/*
+ * ---------------------------------------------------------
+ * MOUSE LEAVE
+ * ---------------------------------------------------------
+ * Video pauses and thumbnail smoothly returns.
+ */
 const handleMouseLeave = () => {
   setIsHovered(false);
-  setIsVideoPlaying(false);
+  isHoveredRef.current = false;
+
+  if (hoverTimerRef.current) {
+    window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = null;
+  }
 
   const currentVideo = videoRefs.current[activeIndex];
 
   if (currentVideo) {
     currentVideo.pause();
   }
-};
 
+  setIsVideoPlaying(false);
+
+  requestAnimationFrame(() => {
+    setShowThumbnail(true);
+  });
+};
+/*
+ * ---------------------------------------------------------
+ * PLAY / PAUSE
+ * ---------------------------------------------------------
+ */
+/*
+ * ---------------------------------------------------------
+ * PLAY / PAUSE
+ * ---------------------------------------------------------
+ */
+ 
+const togglePlayPause = () => {
+  const currentVideo = videoRefs.current[activeIndex];
+
+  if (!currentVideo) return;
+
+  if (hoverTimerRef.current) {
+    window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = null;
+  }
+
+  if (currentVideo.paused) {
+    currentVideo.muted = isMuted;
+
+    currentVideo
+      .play()
+      .then(() => {
+        setIsVideoPlaying(true);
+
+        requestAnimationFrame(() => {
+          setShowThumbnail(false);
+        });
+      })
+      .catch((error) => {
+        console.log('Video playback failed:', error);
+        setIsVideoPlaying(false);
+        setShowThumbnail(true);
+      });
+  } else {
+    currentVideo.pause();
+    setIsVideoPlaying(false);
+
+    requestAnimationFrame(() => {
+      setShowThumbnail(true);
+    });
+  }
+};
   /*
    * ---------------------------------------------------------
    * MUTE / UNMUTE
    * ---------------------------------------------------------
    */
 const toggleMute = () => {
-  const nextMuted = !isMuted;
+  const currentVideo = videoRefs.current[activeIndex];
 
-  setIsMuted(nextMuted);
+  if (!currentVideo) return;
 
-  videoRefs.current.forEach((video) => {
-    if (video) {
-      video.muted = nextMuted;
-    }
-  });
+  const newMutedState = !isMuted;
+
+  currentVideo.muted = newMutedState;
+  setIsMuted(newMutedState);
 };
 
   /*
@@ -172,10 +297,11 @@ const toggleMute = () => {
       id="hero"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="
-        relative
-        w-full
-        aspect-[4/5]
+    className="
+  group
+  relative
+  w-full
+  aspect-[4/5]
         sm:aspect-video
         min-h-[520px]
         sm:min-h-[580px]
@@ -197,34 +323,69 @@ const toggleMute = () => {
     Dynamically renders every landscape project
 ===================================================== */}
 
-{LANDSCAPE_PROJECTS.map((project, index) => (
-  <video
-    key={project.id}
-    ref={(el) => {
-      videoRefs.current[index] = el;
-    }}
-    src={project.video}
-    poster={project.poster}
-    playsInline
-    preload="metadata"
-    className={`
-      absolute
-      inset-0
-      w-full
-      h-full
-      object-cover
-      transition-opacity
-      duration-1000
-      ease-out
-      ${
-        activeIndex === index
-          ? 'opacity-100 z-10'
-          : 'opacity-0 z-0 pointer-events-none'
-      }
-    `}
-  />
-))}
+{/* =====================================================
+    BACKGROUND VIDEOS + CINEMATIC THUMBNAIL
+===================================================== */}
 
+{LANDSCAPE_PROJECTS.map((project, index) => {
+  const isActive = activeIndex === index;
+
+  return (
+    <React.Fragment key={project.id}>
+
+<video
+  ref={(el) => {
+    videoRefs.current[index] = el;
+  }}
+  src={project.video}
+  playsInline
+  preload={isActive ? 'auto' : 'metadata'}
+  muted={isMuted}
+  className={`
+    absolute inset-0 w-full h-full object-cover
+    transition-all duration-1000
+    ease-[cubic-bezier(0.22,1,0.36,1)]
+    ${
+      isActive
+        ? 'opacity-100 scale-100 z-10'
+        : 'opacity-0 scale-[1.015] z-0 pointer-events-none'
+    }
+  `}
+/>
+
+      {/* THUMBNAIL */}
+      {isActive && (
+        <img
+          src={project.poster}
+          alt={`${project.title} thumbnail`}
+          draggable={false}
+          className={`
+            absolute
+            inset-0
+            w-full
+            h-full
+            object-cover
+
+            z-[15]
+
+            pointer-events-none
+
+            transition-all
+            duration-1000
+            ease-[cubic-bezier(0.22,1,0.36,1)]
+
+            ${
+              showThumbnail
+                ? 'opacity-100 scale-100'
+                : 'opacity-0 scale-[1.015]'
+            }
+          `}
+        />
+      )}
+
+    </React.Fragment>
+  );
+})}
       {/* =====================================================
           NETFLIX-STYLE DARK GRADIENTS
       ===================================================== */}
@@ -278,68 +439,170 @@ const toggleMute = () => {
           Only visible while video is playing
       ===================================================== */}
 
-      {isVideoPlaying && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleMute();
-          }}
-          className="
-            absolute
-            top-6
-            right-6
-            sm:top-8
-            sm:right-8
-            lg:top-10
-            lg:right-12
-            z-40
+   {/* =====================================================
+    VIDEO CONTROLS
+    Netflix-style glass control group
+===================================================== */}
 
-            w-9
-            h-9
-            sm:w-10
-            sm:h-10
+<div
+  className="
+    absolute
+    top-6
+    right-6
+    sm:top-8
+    sm:right-8
+    lg:top-10
+    lg:right-12
 
-            flex
-            items-center
-            justify-center
+    z-40
 
-            rounded-full
+    flex
+    items-center
+    gap-2
 
-            bg-black/50
-            backdrop-blur-md
+    transition-all
+    duration-300
 
-            border
-            border-white/20
+    opacity-0
+    group-hover:opacity-100
+  "
+>
+  {/* PLAY / PAUSE */}
 
-            text-white
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      togglePlayPause();
+    }}
+    className="
+      w-10
+      h-10
+      sm:w-11
+      sm:h-11
 
-            hover:bg-black/75
-            hover:border-white/40
+      flex
+      items-center
+      justify-center
 
-            transition-all
-            duration-200
+      rounded-full
 
-            focus:outline-none
-          "
-          aria-label={
-            isMuted
-              ? 'Unmute video'
-              : 'Mute video'
-          }
-          title={
-            isMuted
-              ? 'Unmute'
-              : 'Mute'
-          }
-        >
-          {isMuted ? (
-            <VolumeX size={17} />
-          ) : (
-            <Volume2 size={17} />
-          )}
-        </button>
-      )}
+      bg-black/55
+      backdrop-blur-xl
 
+      border
+      border-white/20
+
+      text-white
+
+      shadow-[0_8px_30px_rgba(0,0,0,0.35)]
+
+      hover:bg-white
+      hover:text-black
+
+      hover:border-white/60
+
+      hover:scale-105
+
+      active:scale-95
+
+      transition-all
+      duration-200
+
+      focus:outline-none
+    "
+    aria-label={
+      isVideoPlaying
+        ? 'Pause video'
+        : 'Play video'
+    }
+    title={
+      isVideoPlaying
+        ? 'Pause'
+        : 'Play'
+    }
+  >
+    {isVideoPlaying ? (
+      <Pause
+        size={17}
+        strokeWidth={2}
+      />
+    ) : (
+      <Play
+        size={17}
+        strokeWidth={2}
+        className="ml-[2px]"
+      />
+    )}
+  </button>
+
+
+  {/* MUTE / UNMUTE */}
+
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      toggleMute();
+    }}
+    className="
+      w-10
+      h-10
+      sm:w-11
+      sm:h-11
+
+      flex
+      items-center
+      justify-center
+
+      rounded-full
+
+      bg-black/55
+      backdrop-blur-xl
+
+      border
+      border-white/20
+
+      text-white
+
+      shadow-[0_8px_30px_rgba(0,0,0,0.35)]
+
+      hover:bg-white
+      hover:text-black
+
+      hover:border-white/60
+
+      hover:scale-105
+
+      active:scale-95
+
+      transition-all
+      duration-200
+
+      focus:outline-none
+    "
+    aria-label={
+      isMuted
+        ? 'Unmute video'
+        : 'Mute video'
+    }
+    title={
+      isMuted
+        ? 'Unmute'
+        : 'Mute'
+    }
+  >
+    {isMuted ? (
+      <VolumeX
+        size={17}
+        strokeWidth={2}
+      />
+    ) : (
+      <Volume2
+        size={17}
+        strokeWidth={2}
+      />
+    )}
+  </button>
+</div>
       {/* =====================================================
           MAIN NETFLIX-STYLE CONTENT
       ===================================================== */}
